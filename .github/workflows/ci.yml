@@ -1,0 +1,37 @@
+name: CI
+
+# Light checks of the Config Editor Fullpage card (WOOW pipeline component-updates/396, Q604): JavaScript syntax
+# of every tracked .js file, hacs.json, and the test HA config (JSON, YAML, the bundled component's Python). The
+# Playwright rounds in .playwright-cli/ need a live Home Assistant and stay manual. Per Q598 the job becomes a
+# required check after a week of stable runs.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  lint:
+    name: Lint
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.13'
+      - run: python -m pip install --quiet PyYAML==6.0.3
+      - run: .github/ci/lint.sh
